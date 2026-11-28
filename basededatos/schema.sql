@@ -1,3 +1,9 @@
+CREATE TABLE usuario (
+    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    contraseña_hash VARCHAR(255) NOT NULL
+);
+
 CREATE TABLE empresa (
     id_empresa INT AUTO_INCREMENT PRIMARY KEY,
     id_usuario INT NOT NULL,
@@ -7,28 +13,25 @@ CREATE TABLE empresa (
     FOREIGN KEY (id_usuario) REFERENCES usuario (id_usuario)
 );
 
-CREATE TABLE usuario (
-    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
-    nombre VARCHAR(100) NOT NULL,
-    contraseña_hash VARCHAR(255) NOT NULL
-);
-
 CREATE TABLE categoria (
     id_categoria INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(50) NOT NULL,
-    tipo_costo ENUM('fijo', 'variable') NOT NULL
+    tipo_costo ENUM('FIJO', 'VARIABLE') NOT NULL,
+    descripcion VARCHAR(150)
 );
 
 CREATE TABLE movimiento_financiero (
     id_movimiento INT AUTO_INCREMENT PRIMARY KEY,
     id_empresa INT NOT NULL,
     id_categoria INT NOT NULL,
-    tipo ENUM('ingreso', 'gasto') NOT NULL,
-    monto INT NOT NULL,
+    tipo ENUM('INGRESO', 'EGRESO') NOT NULL,
+    monto DECIMAL(12,2) NOT NULL,
     fecha DATE NOT NULL,
-    descripcion VARCHAR(200),
-    FOREIGN KEY (id_empresa) REFERENCES empresa (id_empresa),
-    FOREIGN KEY (id_categoria) REFERENCES categoria (id_categoria)
+    es_recurrente BOOLEAN NOT NULL DEFAULT FALSE,   
+    descripcion VARCHAR(150),
+    Foreign Key (id_empresa) REFERENCES empresa (id_empresa),
+    Foreign Key (id_categoria) REFERENCES categoria (id_categoria),
+    constraint chk_monto_positivo check (monto > 0)
 );
 
 CREATE TABLE proyeccion_financiera (
