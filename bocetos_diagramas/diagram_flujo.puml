@@ -1,0 +1,38 @@
+@startuml
+title Flujo de Proyección Financiera - Predictive BI
+
+|#E1F5EE|Usuario|
+start
+:Autenticar usuario;
+
+if (¿Credenciales válidas?) then (No)
+  :Denegar acceso;
+  stop
+else (Sí)
+endif
+
+repeat
+  :Registrar movimiento
+  (ingreso/egreso y categoría FIJO/VARIABLE);
+repeat while (¿Monto > 0?) is (No) not (Sí)
+
+|#EEEDFE|Motor matemático|
+:construirMatrizGastos();
+:calcularVectorBalance()
+calcularSumatoriaAcumulada();
+:ajustarFuncionPolinomica()
+(pendiente_m, intercepto_b);
+:proyectarSucesionRecurrente()
+calcularPuntoEquilibrio();
+:Guardar ProyeccionFinanciera;
+
+if (¿Riesgo de liquidez?\nevaluarRiesgoLiquidez()) then (Sí)
+  :Generar AlertaRiesgo
+  (nivel BAJO, MEDIO o ALTO);
+else (No)
+endif
+
+|#E1F5EE|Usuario|
+:Mostrar proyección y alertas;
+stop
+@enduml

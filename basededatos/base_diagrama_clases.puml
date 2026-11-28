@@ -1,0 +1,39 @@
+@startuml Predictive_BI_Class_Diagram
+skinparam linetype ortho
+
+package "Modelo de Datos" {
+  class Empresa {
+  }
+
+  class Usuario {
+  }
+
+  class Categoria {
+  }
+
+  class MovimientoFinanciero {
+  }
+
+  class ProyeccionFinanciera {
+  }
+
+  class AlertaRiesgo {
+  }
+}
+
+package "Motor Matemático" {
+  class MotorMatematico {
+  }
+}
+
+Empresa "1" *-- "1..*" Usuario : gestiona >
+Empresa "1" *-- "0..*" MovimientoFinanciero : registra >
+Categoria "1" -- "0..*" MovimientoFinanciero : clasifica >
+Empresa "1" *-- "0..*" ProyeccionFinanciera : genera >
+ProyeccionFinanciera "1" *-- "0..*" AlertaRiesgo : dispara >
+
+MotorMatematico ..> MovimientoFinanciero : lee datos
+MotorMatematico ..> ProyeccionFinanciera : instancia resultado
+MotorMatematico ..> AlertaRiesgo : genera si hay riesgo
+
+@enduml

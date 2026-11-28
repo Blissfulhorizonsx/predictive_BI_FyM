@@ -1,0 +1,46 @@
+@startuml
+title Casos de Uso - Sistema Predictive BI
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Usuario de la empresa" as U
+actor "Motor matemático" as M <<Service>>
+
+rectangle "Sistema Predictive BI" {
+  usecase "Autenticarse" as UC1
+  usecase "Registrar ingreso / egreso" as UC2
+  usecase "Actualizar presupuesto" as UC3
+  usecase "Ver historial de movimientos" as UC4
+  usecase "Generar proyección financiera" as UC5
+  usecase "Evaluar riesgo de liquidez" as UC6
+  usecase "Generar alerta de riesgo" as UC7
+  usecase "Consultar proyección" as UC8
+  usecase "Gestionar alertas de riesgo" as UC9
+}
+
+' Asociaciones del usuario
+U --> UC1
+U --> UC2
+U --> UC3
+U --> UC4
+U --> UC5
+U --> UC8
+U --> UC9
+
+' Asociaciones del motor matemático
+UC5 --> M
+UC6 --> M
+UC7 --> M
+
+' Relaciones entre casos de uso
+UC5 ..> UC6 : <<include>>
+UC7 ..> UC6 : <<extend>>
+
+note right of UC7
+  Solo se genera si
+  evaluarRiesgoLiquidez()
+  detecta riesgo
+  (nivel BAJO, MEDIO o ALTO)
+end note
+@enduml

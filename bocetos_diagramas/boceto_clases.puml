@@ -1,0 +1,118 @@
+@startuml Predictive_BI_Class_Diagram
+!theme plain
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "Modelo de Datos (Tablas MySQL)" {
+
+  enum TipoCosto {
+    FIJO
+    VARIABLE
+  }
+
+  enum TipoMovimiento {
+    INGRESO
+    EGRESO
+  }
+
+  enum NivelRiesgo {
+    BAJO
+    MEDIO
+    ALTO
+  }
+
+  class Empresa <<Entity>> {
+    - id_empresa : int <<PK>>
+    - rut : varchar(12)
+    - razon_social : varchar(100)
+    - rubro : varchar(60)
+    - presupuesto_mensual : decimal(12,2)
+    - fecha_registro : date
+    + actualizarPresupuesto(nuevoMonto : decimal) : void
+    + obtenerHistorialMovimientos() : List<MovimientoFinanciero>
+  }
+
+  class Usuario <<Entity>> {
+    - id_usuario : int <<PK>>
+    - id_empresa : int <<FK>>
+    - nombre : varchar(80)
+    - correo : varchar(100)
+    - password_hash : varchar(255)
+    - rol : varchar(30)
+    + autenticar(correo : String, password : String) : boolean
+  }
+
+  class Categoria <<Entity>> {
+    - id_categoria : int <<PK>>
+    - nombre : varchar(50)
+    - tipo_costo : TipoCosto
+    - descripcion : varchar(150)
+  }
+
+  class MovimientoFinanciero <<Entity>> {
+    - id_movimiento : int <<PK>>
+    - id_empresa : int <<FK>>
+    - id_categoria : int <<FK>>
+    - tipo : TipoMovimiento
+    - monto : decimal(12,2)
+    - fecha : date
+    - es_recurrente : boolean
+    - descripcion : varchar(150)
+    + validarMontoPositivo() : boolean
+  }
+
+  class ProyeccionFinanciera <<Entity>> {
+    - id_proyeccion : int <<PK>>
+    - id_empresa : int <<FK>>
+    - fecha_generacion : datetime
+    - horizonte_meses : int
+    - pendiente_m : decimal(10,4)
+    - intercepto_b : decimal(12,2)
+    - punto_equilibrio : decimal(12,2)
+    - gasto_proyectado_total : decimal(12,2)
+    + evaluarRiesgoLiquidez(ingresosEsperados : decimal) : NivelRiesgo
+  }
+
+  class AlertaRiesgo <<Entity>> {
+    - id_alerta : int <<PK>>
+    - id_proyeccion : int <<FK>>
+    - nivel : NivelRiesgo
+    - mensaje : varchar(255)
+    - umbral_superado : decimal(12,2)
+    - leida : boolean
+    + marcarComoLeida() : void
+  }
+}
+
+package "Motor Matemático (Lógica Python)" {
+
+  class MotorMatematico <<Service>> {
+    + construirMatrizGastos(movimientos : List<MovimientoFinanciero>) : float[][]
+    + calcularVectorBalance(ingresos : float[], egresos : float[]) : float[]
+    + calcularSumatoriaAcumulada(movimientos : List<MovimientoFinanciero>, intervalo : String) : float
+    + proyectarSucesionRecurrente(montoBase : float, variacion : float, periodos : int) : float[]
+    + ajustarFuncionPolinomica(matrizHistorica : float[][]) : Tuple<float, float>
+    + calcularLimiteGastoDisponible(ingresosActuales : float, gastosFijos : float) : float
+    + calcularPuntoEquilibrio(costosFijos : float, costosVariables : float, ingresos : float) : float
+  }
+}
+
+' Relaciones de composición y asociación (Tablas)
+Empresa "1" *-- "1..*" Usuario : gestiona >
+Empresa "1" *-- "0..*" MovimientoFinanciero : registra >
+Categoria "1" -- "0..*" MovimientoFinanciero : clasifica >
+Empresa "1" *-- "0..*" ProyeccionFinanciera : genera >
+ProyeccionFinanciera "1" *-- "0..*" AlertaRiesgo : dispara >
+
+' Relaciones con enumeraciones
+Categoria ..> TipoCosto
+MovimientoFinanciero ..> TipoMovimiento
+AlertaRiesgo ..> NivelRiesgo
+
+' Dependencias del motor matemático
+MotorMatematico ..> MovimientoFinanciero : lee datos
+MotorMatematico ..> ProyeccionFinanciera : instancia resultado
+MotorMatematico ..> AlertaRiesgo : genera si hay riesgo
+
+@enduml
