@@ -274,3 +274,25 @@ def total_gastos_por_mes(id_empresa):
         return []
     finally:
         conexion.closeConex()
+
+def construir_matriz_gastos(id_empresa):  # Define la función recibiendo el ID de la empresa a analizar
+    movimientos = listar_movimientos(id_empresa)  # Trae todos los movimientos (ingresos y egresos) de esa empresa desde MySQL
+    egresos = [m for m in movimientos if m["tipo"] == "EGRESO"]  # Filtra la lista y deja solo los gastos ("EGRESO"), ignorando los ingresos
+
+    meses = sorted({m["fecha"].strftime("%Y-%m") for m in egresos})  # Extrae los meses únicos (ej. "2026-10") usando llaves {} para eliminar repetidos y los ordena cronológicamente
+    categorias = sorted({m["categoria"] for m in egresos})  # Extrae los nombres únicos de categorías (ej. "Arriendo", "Luz") y los ordena alfabéticamente
+
+    matriz = []  # Crea la lista principal vacía que funcionará como la matriz (lista de listas)
+    for mes in meses:  # Recorre cada mes único: cada vuelta de este ciclo construye una FILA de la matriz
+        fila = []  # Crea una fila vacía para ir guardando el gasto de cada categoría en ese mes
+        for cat in categorias:  # Recorre cada categoría única: cada vuelta construye una COLUMNA dentro de la fila
+            suma_celda = sum(  # Suma todos los montos que pertenezcan a ese cruce exacto de mes y categoría
+                float(m["monto"])  # Convierte el monto desde Decimal (tipo de MySQL) a float para poder operarlo en Python
+                for m in egresos  # Recorre todos los gastos filtrados
+                if m["fecha"].strftime("%Y-%m") == mes and m["categoria"] == cat  # Condición: solo incluye el gasto si coincide en mes Y en categoría
+            )  # Cierra la suma de la celda (si no hubo gastos en ese mes y categoría, el resultado es 0.0)
+            fila.append(suma_celda)  # Agrega el total de esa categoría al final de la fila del mes actual
+        matriz.append(fila)  # Guarda la fila completa dentro de la matriz principal
+
+    vector_totales_mes = [sum(fila) for fila in matriz]  # Crea un vector (lista 1D) sumando los valores de cada fila para obtener el gasto total de cada mes
+    return meses, categorias, matriz, vector_totales_mes  # Devuelve los encabezados de filas, encabezados de columnas, la matriz 2D y el vector de totales

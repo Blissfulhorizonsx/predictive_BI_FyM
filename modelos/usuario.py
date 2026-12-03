@@ -21,59 +21,53 @@ def _verificar_contrasena(contrasena, hash_guardado):
         return False
 
 
-def registrar_usuario(nombre_usuario, contrasena):
-    if not nombre_usuario or not contrasena:
+def registrar_usuario(nombre, contrasena):
+    if not nombre or not contrasena:
         return None
 
-    conexion = Conex()
-    if conexion is None:
-        return None
-
-    cursor = conexion.cursor()
+    db = Conex()
     try:
-        cursor.execute(
-            "SELECT id_usuario FROM usuario WHERE nombre_usuario = %s",
-            (nombre_usuario.strip(),),
-        )
-        if cursor.fetchone() is not None:
-            return None
+        conexion = db.getConex()
+        with conexion.cursor() as cursor:
+            cursor.execute(
+                "SELECT id_usuario FROM usuario WHERE nombre = %s",
+                (nombre.strip(),),
+            )
+            if cursor.fetchone() is not None:
+                return None
 
-        password_hash = _hashear_contrasena(contrasena)
-        cursor.execute(
-            "INSERT INTO usuario (nombre_usuario, password_hash) VALUES (%s, %s)",
-            (nombre_usuario.strip(), password_hash),
-        )
-        conexion.commit()
-        return cursor.lastrowid
+            password_hash = _hashear_contrasena(contrasena)
+            cursor.execute(
+                "INSERT INTO usuario (nombre, `contraseña_hash`) VALUES (%s, %s)",
+                (nombre.strip(), password_hash),
+            )
+            conexion.commit()
+            return cursor.lastrowid
     finally:
-        cursor.close()
-        conexion.close()
+        db.closeConex()
 
 
-def autenticar(nombre_usuario, contrasena):
-    if not nombre_usuario or not contrasena:
+def autenticar(nombre, contrasena):
+    if not nombre or not contrasena:
         return None
 
-    conexion = Conex()
-    if conexion is None:
-        return None
-
-    cursor = conexion.cursor(dictionary=True)
+    db = Conex()
     try:
-        cursor.execute(
-            "SELECT id_usuario, nombre_usuario, password_hash FROM usuario WHERE nombre_usuario = %s",
-            (nombre_usuario.strip(),),
-        )
-        usuario = cursor.fetchone()
-        if usuario is None:
-            return None
+        with db.getConex().cursor() as cursor:
+            cursor.execute(
+                "SELECT id_usuario, nombre, `contraseña_hash` "
+                "FROM usuario WHERE nombre = %s",
+                (nombre.strip(),),
+            )
+            usuario = cursor.fetchone()
+            if usuario is None:
+                return None
 
-        if _verificar_contrasena(contrasena, usuario["password_hash"]):
-            return {
-                "id_usuario": usuario["id_usuario"],
-                "nombre_usuario": usuario["nombre_usuario"],
-            }
-        return None
+            if _verificar_contrasena(contrasena, usuario["contraseña_hash"]):
+                return {
+                    "id_usuario": usuario["id_usuario"],
+                    "nombre": usuario["nombre"],
+                }
+            return None
     finally:
-        cursor.close()
-        conexion.close()
+        db.closeConex()

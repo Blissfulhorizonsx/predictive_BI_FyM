@@ -10,7 +10,7 @@ def listar_empresas(id_usuario):
     try:
         with db.getConex().cursor() as cursor:
             cursor.execute(
-                "SELECT id_empresa, nombre_empresa, fecha_registro, presupuesto_mensual "
+                "SELECT id_empresa, id_usuario, nombre_empresa, fecha_registro, presupuesto_mensual "
                 "FROM empresa WHERE id_usuario = %s",
                 (id_usuario,),
             )
@@ -27,8 +27,8 @@ def crear_empresa(id_usuario, nombre, presupuesto=0):
         conexion = db.getConex()
         with conexion.cursor() as cursor:
             cursor.execute(
-                "INSERT INTO empresa (id_usuario, nombre_empresa, presupuesto_mensual) "
-                "VALUES (%s, %s, %s)",
+                "INSERT INTO empresa (id_usuario, nombre_empresa, fecha_registro, presupuesto_mensual) "
+                "VALUES (%s, %s, CURDATE(), %s)",
                 (id_usuario, nombre, presupuesto),
             )
             conexion.commit()

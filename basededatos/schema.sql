@@ -38,7 +38,7 @@ CREATE TABLE proyeccion_financiera (
     id_proyeccion INT AUTO_INCREMENT PRIMARY KEY,
     id_empresa INT NOT NULL,
     fecha_calculo DATETIME DEFAULT CURRENT_TIMESTAMP,
-    pendiente INT NOT NULL, -- Mide cuanto cambia Y cada vez que X sube 1.
+    pendiente DECIMAL(12, 2) NOT NULL, -- Mide cuanto cambia Y cada vez que X sube 1.
     intercepto INT NOT NULL, -- Es el punto donde la recta corta el eje vertical, el valor de Y cuando x = 0
     punto_equilibrio INT NOT NULL, -- Cuando el punto de gasto es 0 cuando ni ganas ni pierdes.
     horizonte_meses INT NOT NULL, -- Cantidad de meses que el usuario quiere predecir (Max 12 meses, calculo ideal de 3 a 6 meses).

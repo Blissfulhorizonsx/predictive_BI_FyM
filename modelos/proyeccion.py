@@ -1,4 +1,5 @@
-from basededatos.conn import obtener_conexion
+from basededatos.conn import Conex
+
 
 def calcular_recta(gastos):
     n = len(gastos)
@@ -11,10 +12,21 @@ def calcular_recta(gastos):
     sxx = sum(x * x for x in xs)
     m = (n * sxy - sx * sy) / (n * sxx - sx ** 2)
     b = (sy - m * sx) / n
-    return m, b
+    return round(m, 2), round(b)
+
+
+def calcular_punto_equilibrio(gastos_fijos, gastos_variables, ingresos):
+    if ingresos <= 0:
+        return round(gastos_fijos + gastos_variables)
+    margen_contribucion = 1 - (gastos_variables / ingresos)
+    if margen_contribucion <= 0:
+        return round(gastos_fijos + gastos_variables)
+    return round(gastos_fijos / margen_contribucion)
+
 
 def proyectar(m, b, ultimo_mes, n_meses=3):
-    return [m * x + b for x in range(ultimo_mes + 1, ultimo_mes + n_meses + 1)]
+    return [round(m * x + b) for x in range(ultimo_mes + 1, ultimo_mes + n_meses + 1)]
+
 
 def evaluar_riesgo(ingreso_promedio, proyectados):
     meses_deficit = [g for g in proyectados if g > ingreso_promedio]
@@ -28,30 +40,26 @@ def evaluar_riesgo(ingreso_promedio, proyectados):
     return nivel, mensaje
 
 
-def guardar_proyeccion(id_empresa, m, b, alerta=None):
-    conexion = obtener_conexion()
-    if conexion is None:
-        return
-    cursor = conexion.cursor()
+def guardar_proyeccion(id_empresa, m, b, punto_equilibrio, horizonte_meses, alerta=None):
+    db = Conex()
     try:
-        cursor.execute(
-            "INSERT INTO proyeccion_financiera (id_empresa, pendiente, intercepto) "
-            "VALUES (%s, %s, %s)",
-            (id_empresa, m, b),
-        )
-        id_proyeccion = cursor.lastrowid
-        if alerta:
-            nivel, mensaje = alerta
+        conexion = db.getConex()
+        with conexion.cursor() as cursor:
             cursor.execute(
-                "INSERT INTO alerta_riesgo (id_proyeccion, nivel, mensaje) "
-                "VALUES (%s, %s, %s)",
-                (id_proyeccion, nivel, mensaje),
+                "INSERT INTO proyeccion_financiera "
+                "(id_empresa, pendiente, intercepto, punto_equilibrio, horizonte_meses) "
+                "VALUES (%s, %s, %s, %s, %s)",
+                (id_empresa, m, b, punto_equilibrio, horizonte_meses),
             )
-        conexion.commit()
+            id_proyeccion = cursor.lastrowid
+            if alerta:
+                nivel, mensaje = alerta
+                cursor.execute(
+                    "INSERT INTO alerta_riesgo (id_proyeccion, nivel, mensaje) "
+                    "VALUES (%s, %s, %s)",
+                    (id_proyeccion, nivel, mensaje),
+                )
+            conexion.commit()
+            return id_proyeccion
     finally:
-        cursor.close()
-        conexion.close()
-
-
-
-
+        db.closeConex()
